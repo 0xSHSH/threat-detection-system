@@ -72,4 +72,3 @@ node_modules/
 *.sqlite*
 .venv/
 reports/
-
