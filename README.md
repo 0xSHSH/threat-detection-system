@@ -1,384 +1,85 @@
-# Advanced Network Threat Detection System
+<img src="docs/banner.svg" width="100%" alt="SentinelForge · Network detection and incident review">
 
-A comprehensive machine learning system for real-time network security and anomaly detection, leveraging hybrid threat detection techniques.
+<p align="center"><strong>A local console for reviewing suspicious network flows</strong><br>
+Built by <a href="https://github.com/0xSHSH">Shanmukh Sharma</a> · FastAPI · React · scikit-learn · SQLite</p>
 
-## Table of Contents
-- [Features](#features)
-- [Prerequisites](#prerequisites)
-- [Detailed Installation Guide](#detailed-installation-guide)
-- [Testing the System](#testing-the-system)
-- [Project Structure](#project-structure)
-- [Understanding the Data](#understanding-the-data)
-- [Configuration Options](#configuration-options)
-- [Running Your Own Tests](#running-your-own-tests)
-- [Visualization Guide](#visualization-guide)
-- [Troubleshooting Guide](#troubleshooting-guide)
-- [Contributing](#contributing)
-- [License](#license)
-- [Support](#support)
+<p align="center">
+<a href="https://github.com/0xSHSH/threat-detection-system/actions/workflows/check.yml"><img alt="Build and tests" src="https://github.com/0xSHSH/threat-detection-system/actions/workflows/check.yml/badge.svg"></a>
+<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-42d4b2"></a>
+</p>
+<p align="center"><a href="#start-the-demo">Quickstart</a> · <a href="#investigate-your-own-data">Import data</a> · <a href="#how-to-read-a-detection">Detection logic</a> · <a href="docs/operator.md">Operator guide</a> · <a href="https://github.com/0xSHSH/threat-detection-system/releases">Downloads</a></p>
 
-## Features
+![Operations console with held-out synthetic flows](screens/desktop.png)
 
-- **Hybrid Detection Model**
-  - Random Forest for supervised learning
-  - Autoencoder for unsupervised anomaly detection
-  - DBSCAN for clustering-based detection
-  
-- **Real-time Analysis**
-  - Process live network traffic
-  - Batch processing capabilities
-  - Configurable processing windows
-  
-- **Explainable AI**
-  - Feature importance visualization
-  - SHAP (SHapley Additive exPlanations) values
-  - Decision path analysis
-  
-- **Multi-class Detection**
-  - DDoS attacks
-  - Port scanning
-  - Data exfiltration
-  - Extensible to new attack types
+## Start the demo
 
-## Prerequisites
+Use Docker with Compose 2.24 or newer. The first build downloads packages and trains the models on startup. No network capture permissions or cloud account are required.
 
-### System Requirements
-- CPU: 2+ cores recommended
-- RAM: 4GB minimum, 8GB recommended
-- Storage: 1GB free space
-- Operating System: Windows/Linux/MacOS
-
-### Software Requirements
-- Python 3.8 or higher
-- pip (Python package installer)
-- Git
-- Virtual environment tool (venv/conda)
-
-### Network Requirements
-- Internet connection for installation
-- Network interface card for live capture
-
-## Detailed Installation Guide
-
-### 1. Python Installation
 ```bash
-# Check if Python is installed
-python --version  # Should be 3.8 or higher
-
-# If not installed, download from:
-# Windows: https://www.python.org/downloads/
-# Linux: sudo apt-get install python3
-# MacOS: brew install python3
-```
-
-### 2. Git Installation
-```bash
-# Check if Git is installed
-git --version
-
-# If not installed:
-# Windows: https://git-scm.com/download/win
-# Linux: sudo apt-get install git
-# MacOS: brew install git
-```
-
-### 3. Repository Setup
-```bash
-# Clone the repository
 git clone https://github.com/0xSHSH/threat-detection-system.git
 cd threat-detection-system
-
-# Create virtual environment
-## Windows
-python -m venv venv
-.\venv\Scripts\activate
-
-## Linux/MacOS
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Verify installation
-python -c "import numpy; import pandas; import tensorflow; import sklearn; print('Installation successful!')"
+docker compose up --build -d --wait
 ```
 
-## Testing the System
+Open **[127.0.0.1:8000](http://127.0.0.1:8000)**. With no keys configured, the console shows 400 held-out synthetic flows in read-only mode. A fresh demo uses the bundled sample files. It does not watch your computer's network.
 
-### 1. Quick Test
+1. Pick a detection in **Detection mix** to see the corresponding incidents.
+2. Open a row to inspect its source, destination, model vote and supporting signals. Treat mappings to MITRE ATT&CK as investigation leads.
+3. Check **Network** to see the 50 highest-risk flagged connections. Open **Models** for false positives, missed detections and feature weights.
+4. Use **Export CSV** for all matching rows. Use the printer icon and choose **Save as PDF** for the visible report. Load more rows before printing if necessary.
+
+Stop with `docker compose down`. The named volume remains on disk.
+
+## Investigate your own data
+
+Use a private machine. Create a local `.env` from the example and generate a different secret for each role with `openssl rand -hex 32`. Never put credentials into commits, screenshots or support tickets.
+
+| Key | Scope |
+|---|---|
+| `SF_ADMIN_KEY` | Required for protected mode. Import, investigate, retrain and inspect the audit history. |
+| `SF_VIEWER_KEY` | Optional. Read the console and export matching events. |
+| `SF_SENSOR_KEY` | Optional. Submit passive flow batches only. |
+
+Run `docker compose up -d --force-recreate --wait` and enter the admin key. Protected mode starts empty and excludes the demo. Try **Import** with [normal_traffic.csv](data/normal_traffic.csv) to check plumbing. This is still synthetic data and overlaps training, so do not use the import as an evaluation.
+
+| Input | Contract |
+|---|---|
+| CSV | Required columns are `timestamp,source_ip,dest_ip,protocol,dest_port,bytes,packets,duration`. Duration is measured in seconds. Naive timestamps are assumed UTC. Optional columns are `failed_logins,dns_length`. |
+| PCAP | Classic Ethernet capture, microsecond timestamps, up to 50,000 frames. Ten-second buckets by source, destination, protocol and destination port. PCAPNG is unsupported. |
+| Passive sensor | Opt-in host process on an authorized interface. See the [operator guide](docs/operator.md). |
+
+Requests are capped at 8 MiB and 10,000 resulting flows. The console searches the latest 10,000 records. It stores derived metadata and assessment results in SQLite. The original PCAP is not written to the database.
+
+## How to read a detection
+
+The forest uses bytes, packet count, duration, bytes per packet and packets per second. A multiclass vote picks normal, DDoS-like, scan-like or exfiltration-like traffic. The other three models fit normal examples only. Isolation Forest, a reconstruction autoencoder and distance to DBSCAN core samples each cast an anomaly vote. Two votes flag an anomaly even if the forest predicts normal.
+
+- **Risk** combines up to 55 points for the forest's non-normal vote share, 12 per anomaly vote and 60 for a rule match, capped at 100. It is a triage heuristic. The forest vote shown in the drawer is the share for its winning class.
+- **Other evidence** includes local watchlist matches, five or more supplied login failures, a long DNS query, high byte rate or regular contacts between two addresses within a batch. A scheduled health check can also look periodic.
+- **Severity** is Info for unflagged rows. Flagged rows below 65 are Medium, 65–84 High and 85–100 Critical. Review the context before acting. No automatic blocking is performed.
+
+## Model evaluation
+
+![Synthetic benchmark and feature importance](screens/models.png)
+
+The seed-42 benchmark uses a stratified 1,200 / 400 split of four synthetic datasets. The scaler and detectors fit training rows only. The hybrid comparison covers model votes and excludes operational rules. See the [measured report](metrics.json) for per-class results and training time. Production traffic, correlated hosts and different collection windows can change those results substantially. Validate on labeled local traffic before relying on alerts.
+
+The dashboard uses a small scikit-learn neural autoencoder. The TensorFlow implementation remains an optional research path in [advanced_ml.py](src/advanced_ml.py). To compute tree SHAP values install a compatible SHAP build and run `python scripts/demo_advanced.py --shap`. This writes a NumPy array in held-out row order. The UI shows global forest importance, not per-event SHAP values.
+
+## Development
+
+Use Python 3.12 and Node 22. On Windows activate the virtual environment with `.venv\\Scripts\\activate`.
+
 ```bash
-# Run the demo script
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt pytest
+python -m pytest -q
 python scripts/demo_advanced.py
-
-# Expected output:
-# - Loading data...
-# - Training models...
-# - Generating visualizations...
-# - Displaying results...
+(cd web && npm ci && npm run build)
+python -m src.main
 ```
 
-### 2. Sample Data Test
-```python
-# In Python interactive shell
-from src.advanced_ml import HybridThreatDetector
-import pandas as pd
+For a native launch export the environment variables in your shell. Compose reads the local `.env` automatically. Keep one API worker per SQLite database. The [CI workflow](.github/workflows/check.yml) tests the server, builds the TypeScript client, boots Compose and exercises the UI in Chromium. [Mobile screenshot](screens/mobile.png) · [License](LICENSE)
 
-# Load sample data
-normal = pd.read_csv('data/normal_traffic.csv')
-attack = pd.read_csv('data/ddos_traffic.csv')
-
-# Initialize detector
-config = {
-    'feature_names': ['bytes', 'packets', 'duration'],
-    'reconstruction_error_std_multiplier': 2.0,
-    'display_plots': True
-}
-detector = HybridThreatDetector(config)
-
-# Train and test
-detector.train_models(normal[['bytes', 'packets', 'duration']], [0] * len(normal))
-results = detector.predict(attack[['bytes', 'packets', 'duration']])
-print(f"Detected threats: {sum(results['is_threat'])}")
-```
-
-## Understanding the Data
-
-### Data Format
-Your input data should be in CSV format with these columns:
-```csv
-bytes,packets,duration
-1024,5,2.5
-2048,10,3.0
-```
-
-### Feature Descriptions
-1. **bytes**: Total bytes transferred (integer)
-   - Range: 0 to 1,000,000,000
-   - Example: 1024
-
-2. **packets**: Number of packets (integer)
-   - Range: 0 to 1,000,000
-   - Example: 5
-
-3. **duration**: Connection duration in seconds (float)
-   - Range: 0.0 to 3600.0
-   - Example: 2.5
-
-### Sample Data Generation
-```python
-# Generate synthetic normal traffic
-import numpy as np
-import pandas as pd
-
-n_samples = 1000
-normal_data = pd.DataFrame({
-    'bytes': np.random.normal(1000, 200, n_samples),
-    'packets': np.random.normal(10, 2, n_samples),
-    'duration': np.random.normal(2, 0.5, n_samples)
-})
-normal_data.to_csv('my_normal_traffic.csv', index=False)
-```
-
-## Configuration Options
-
-### Basic Configuration
-```python
-config = {
-    'feature_names': ['bytes', 'packets', 'duration'],
-    'reconstruction_error_std_multiplier': 2.0,
-    'display_plots': False,
-    'dbscan_eps': 0.3,
-    'dbscan_min_samples': 5
-}
-```
-
-### Advanced Configuration
-```python
-advanced_config = {
-    # Feature settings
-    'feature_names': ['bytes', 'packets', 'duration'],
-    'feature_scaling': 'standard',  # or 'minmax'
-    
-    # Random Forest settings
-    'rf_n_estimators': 100,
-    'rf_max_depth': 10,
-    
-    # Autoencoder settings
-    'ae_encoding_dim': 2,
-    'ae_epochs': 50,
-    'ae_batch_size': 32,
-    
-    # DBSCAN settings
-    'dbscan_eps': 0.3,
-    'dbscan_min_samples': 5,
-    
-    # Visualization settings
-    'display_plots': True,
-    'plot_style': 'seaborn',
-    
-    # Threshold settings
-    'reconstruction_error_std_multiplier': 2.0,
-    'probability_threshold': 0.7
-}
-```
-
-## Running Your Own Tests
-
-### 1. Prepare Your Data
-```bash
-# Create data directory
-mkdir -p my_test_data
-
-# Place your CSV files
-cp /path/to/your/normal.csv my_test_data/normal_traffic.csv
-cp /path/to/your/attack.csv my_test_data/attack_traffic.csv
-```
-
-### 2. Modify Test Script
-```python
-# my_test_script.py
-from src.advanced_ml import HybridThreatDetector
-import pandas as pd
-
-# Load your data
-normal_data = pd.read_csv('my_test_data/normal_traffic.csv')
-attack_data = pd.read_csv('my_test_data/attack_traffic.csv')
-
-# Configure detector
-config = {
-    'feature_names': ['bytes', 'packets', 'duration'],
-    'reconstruction_error_std_multiplier': 2.0,
-    'display_plots': True
-}
-
-# Initialize and train
-detector = HybridThreatDetector(config)
-detector.train_models(
-    normal_data[config['feature_names']],
-    [0] * len(normal_data)
-)
-
-# Test
-results = detector.predict(attack_data[config['feature_names']])
-
-# Print results
-print(f"Total samples: {len(attack_data)}")
-print(f"Detected threats: {sum(results['is_threat'])}")
-print(f"Detection rate: {sum(results['is_threat'])/len(attack_data)*100:.2f}%")
-```
-
-### 3. Run Tests
-```bash
-python my_test_script.py
-```
-
-## Visualization Guide
-
-### 1. Feature Importance Plot
-- Location: `visualizations/feature_importance.png`
-- Interpretation:
-  - Longer bars = More important features
-  - Color intensity = Feature value impact
-
-### 2. SHAP Summary Plot
-- Location: `visualizations/shap_summary.png`
-- Interpretation:
-  - Red = High feature values
-  - Blue = Low feature values
-  - Position = Impact on prediction
-
-### Custom Visualization
-```python
-# Generate custom plots
-detector.generate_feature_importance_plot('my_feature_plot.png')
-detector.generate_shap_summary_plot(test_data, 'my_shap_plot.png')
-```
-
-## Troubleshooting Guide
-
-### Common Issues
-
-1. **Installation Problems**
-```bash
-# Clear pip cache
-pip cache purge
-# Reinstall requirements
-pip install -r requirements.txt
-```
-
-2. **Import Errors**
-```python
-# Check Python path
-import sys
-print(sys.path)
-# Add project root if needed
-sys.path.append('/path/to/threat-detection-system')
-```
-
-3. **Data Format Issues**
-```python
-# Check data types
-print(df.dtypes)
-# Convert types if needed
-df = df.astype({'bytes': float, 'packets': float, 'duration': float})
-```
-
-4. **Memory Issues**
-```python
-# Reduce batch size
-config['ae_batch_size'] = 16
-# Process data in chunks
-for chunk in pd.read_csv('large_file.csv', chunksize=1000):
-    results = detector.predict(chunk[features])
-```
-
-### Error Messages
-
-1. **"ValueError: Input contains NaN"**
-   ```python
-   # Clean your data
-   df = df.dropna()
-   ```
-
-2. **"Shape mismatch"**
-   ```python
-   # Verify feature columns
-   print("Expected:", config['feature_names'])
-   print("Got:", df.columns)
-   ```
-
-3. **"Memory Error"**
-   ```python
-   # Free memory
-   import gc
-   gc.collect()
-   ```
-
-## Support
-
-### Getting Help
-1. Check the [Issues](https://github.com/0xSHSH/threat-detection-system/issues) page
-2. Join our [Discord](https://discord.gg/0xSHSH)
-3. Email: shanmukhsharma667@gmail.com
-
-### Reporting Bugs
-1. Use the issue template
-2. Include:
-   - Python version
-   - OS details
-   - Error message
-   - Minimal reproducible example
-
-## License
-This project is licensed under the MIT License. See [LICENSE](LICENSE) file for details.
-
-## Citation
-If you use this system in your research, please cite:
-```bibtex
-@software{threat_detection_system,
-  author = {Shanmukh Sharma},
-  title = {Advanced Network Threat Detection System},
-  year = {2025},
-  url = {https://github.com/0xSHSH/threat-detection-system}
-}
+**Preview scope** — local defensive analysis on authorized data. No public deployment, automatic response, hosted reputation feed or real-world detection guarantee. The earlier research notes under docs describe separate experiments. Use this README, the operator guide and the current measured report for the preview.

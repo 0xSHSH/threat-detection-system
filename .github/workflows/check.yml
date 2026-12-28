@@ -31,6 +31,10 @@ jobs:
           docker compose up -d --build --wait
           playwright install chromium
           python scripts/browser_check.py
+          export SF_ADMIN_KEY="$(openssl rand -hex 32)"
+          printf "SF_ADMIN_KEY=%s\n" "$SF_ADMIN_KEY" > .env
+          docker compose up -d --force-recreate --wait
+          python scripts/protected_check.py
       - if: failure()
         run: docker compose logs --tail 30
       - uses: actions/upload-artifact@v4
