@@ -37,3 +37,29 @@ def test_capture(app,tmp_path):
     wrpcap(f,[Ether()/IP(src='192.0.2.1',dst='192.0.2.2')/UDP(dport=53)])
     assert app.post('/api/ingest?kind=pcap',content=open(f,'rb').read()).json()['accepted']==1
     assert app.post('/api/ingest?kind=pcap',content=b'bad').status_code==422
+
+def test_evidence_and_input_limits(app):
+    from src.api import engine
+    frame=engine.test.head(6).copy()
+    frame['source_ip']='192.0.2.8'
+    frame['dest_ip']='192.0.2.9'
+    frame['dest_port']=53
+    frame['dns_length']=105
+    frame['failed_logins']=7
+    frame['timestamp']=[f'2026-01-01T00:00:{n:02d}Z' for n in range(0,60,10)]
+    hits=engine.score(frame,{'192.0.2.9'})
+    for event in hits:
+        assert {'Watchlist match','Periodic contact','Unusual DNS','Failed logins'}<=set(event['evidence'])
+        assert 0<=event['risk']<=100
+    app.headers['authorization']='Bearer '+'a'*32
+    assert app.post('/api/ingest',content=b'x'*(8*1024**2+1)).status_code==413
+    assert app.post('/api/retrain?seed=-5').status_code==422
+
+def test_batch_invariance(app):
+    from src.api import engine
+    import numpy as np
+    rows=engine.test.head(12)
+    p,f=engine.predict(rows)
+    q,h=engine.predict(rows.head(1))
+    assert np.allclose(p[0],q[0])
+    assert all(f[k][0]==h[k][0] for k in f)

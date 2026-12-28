@@ -52,7 +52,7 @@ class HybridThreatDetector:
         decoder = Dense(32, activation='relu')(encoder)
         decoder = Dropout(0.2)(decoder)
         decoder = Dense(64, activation='relu')(decoder)
-        decoder = Dense(input_dim, activation='sigmoid')(decoder)
+        decoder = Dense(input_dim, activation='linear')(decoder)
         
         # Create model
         autoencoder = Model(input_layer, decoder)
@@ -329,7 +329,7 @@ class HybridThreatDetector:
         
         # Build decoder
         decoded = tf.keras.layers.Dense(encoding_dim * 2, activation='relu')(encoded)
-        decoded = tf.keras.layers.Dense(input_dim, activation='sigmoid')(decoded)
+        decoded = tf.keras.layers.Dense(input_dim, activation='linear')(decoded)
         
         # Build autoencoder
         autoencoder = tf.keras.Model(inputs, decoded)

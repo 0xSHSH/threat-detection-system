@@ -20,7 +20,7 @@ jobs:
           node-version: 22
       - run: pip install -r requirements.txt pytest playwright
       - run: python -m pytest -q && python scripts/demo_advanced.py > metrics.json
-      - run: cd web && npm install --no-audit --no-fund && npm run build
+      - run: cd web && npm ci --no-audit --no-fund && npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: metadata
@@ -37,6 +37,30 @@ jobs:
         with:
           name: screenshots
           path: screens
-      - name: Save evidence
-        if: github.ref == 'refs/heads/main'
-        run: echo "Checks complete"
+  release:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish SentinelForge preview'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: screens
+      - uses: actions/download-artifact@v4
+        with:
+          name: metadata
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add screens metrics.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Record browser screenshots and measured synthetic results'
+          git push origin HEAD:main
+          git archive --format=zip --prefix=SentinelForge/ -o SentinelForge.zip HEAD
+          unzip -tq SentinelForge.zip
+          sha256sum SentinelForge.zip > SHA256SUMS
+          gh release create v1.0.0-preview.1 --target "$(git rev-parse HEAD)" --prerelease --title 'SentinelForge · 1.0 Preview' --notes 'SentinelForge by Shanmukh Sharma. Start with docker compose up --build. Read-only synthetic demo by default. See README for protected ingestion and operating limits.' SentinelForge.zip SHA256SUMS metrics.json

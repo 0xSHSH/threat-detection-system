@@ -38,7 +38,7 @@ function Visual({rows,graph=false}:{rows:Flow[],graph?:boolean}){
  xAxis:{type:'category',boundaryGap:false,data:bins.map((_,i)=>new Date(start+(end-start)*i/31).toISOString().slice(11,23)),axisLabel:{color:'#8596ad',hideOverlap:true},axisTick:{show:false},axisLine:{show:false}},
  yAxis:{type:'value',minInterval:1,axisLabel:{color:'#889ab4'},splitLine:{lineStyle:{color:'#839abd26',type:'dashed'}}},
  series:['Normal','Flagged'].map((name,i)=>({name,type:'line',showSymbol:false,smooth:.25,lineStyle:{width:2.5},data:bins.map(b=>b[i]),areaStyle:{color:new charts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:colors[i]+'55'},{offset:1,color:colors[i]+'00'}])}}))})
- const observer=new ResizeObserver(()=>chart.resize());observer.observe(div.current)
+ const observer=new ResizeObserver(()=>chart.resize());observer.observe(div.current!)
  return ()=>{observer.disconnect();chart.dispose()}
  },[rows,graph])
  return <div ref={div} style={{height:graph?410:205}}/>

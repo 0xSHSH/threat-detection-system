@@ -1,6 +1,6 @@
 """Flow classification and calibration. No packet contents enter the model."""
 from pathlib import Path
-import hashlib
+import hashlib, sklearn
 import time
 import numpy as np
 import pandas as pd
@@ -67,7 +67,7 @@ class Engine:
         db=DBSCAN(eps=.85,min_samples=5).fit(normal)
         self.near=NearestNeighbors(n_neighbors=1).fit(db.components_)
         self.eps=db.eps
-        self.version=hashlib.sha256(features(train).tobytes()+train.target.to_numpy().tobytes()+Path(__file__).read_bytes()).hexdigest()[:10]
+        self.version=hashlib.sha256(features(train).tobytes()+train.target.to_numpy().tobytes()+Path(__file__).read_bytes()+sklearn.__version__.encode()).hexdigest()[:10]
         probs,flags=self.predict(test)
         y=test.target.to_numpy()
         pred=probs.argmax(1)
