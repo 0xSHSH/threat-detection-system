@@ -1,0 +1,95 @@
+{
+  "version": "0dce5ed789",
+  "seed": 42,
+  "train": 1200,
+  "test": 400,
+  "models": {
+    "Forest": {
+      "tp": 126,
+      "fp": 23,
+      "tn": 227,
+      "fn": 24,
+      "precision": 0.8456375838926175,
+      "recall": 0.84
+    },
+    "Isolation forest": {
+      "tp": 64,
+      "fp": 10,
+      "tn": 240,
+      "fn": 86,
+      "precision": 0.8648648648648649,
+      "recall": 0.4266666666666667
+    },
+    "Autoencoder": {
+      "tp": 95,
+      "fp": 10,
+      "tn": 240,
+      "fn": 55,
+      "precision": 0.9047619047619048,
+      "recall": 0.6333333333333333
+    },
+    "DBSCAN": {
+      "tp": 81,
+      "fp": 3,
+      "tn": 247,
+      "fn": 69,
+      "precision": 0.9642857142857143,
+      "recall": 0.54
+    },
+    "Hybrid": {
+      "tp": 130,
+      "fp": 26,
+      "tn": 224,
+      "fn": 20,
+      "precision": 0.8333333333333334,
+      "recall": 0.8666666666666667
+    }
+  },
+  "classes": {
+    "Normal": {
+      "precision": 0.9043824701195219,
+      "recall": 0.908,
+      "f1-score": 0.906187624750499,
+      "support": 250.0
+    },
+    "DDoS pattern": {
+      "precision": 0.8979591836734694,
+      "recall": 0.88,
+      "f1-score": 0.8888888888888888,
+      "support": 50.0
+    },
+    "Port scan pattern": {
+      "precision": 0.9583333333333334,
+      "recall": 0.92,
+      "f1-score": 0.9387755102040817,
+      "support": 50.0
+    },
+    "Exfiltration pattern": {
+      "precision": 0.4807692307692308,
+      "recall": 0.5,
+      "f1-score": 0.49019607843137253,
+      "support": 50.0
+    },
+    "accuracy": 0.855,
+    "macro avg": {
+      "precision": 0.8103610544738888,
+      "recall": 0.802,
+      "f1-score": 0.8060120255687105,
+      "support": 400.0
+    },
+    "weighted avg": {
+      "precision": 0.8573717622967055,
+      "recall": 0.855,
+      "f1-score": 0.8560998251596047,
+      "support": 400.0
+    }
+  },
+  "importance": {
+    "Bytes": 0.2585172920607458,
+    "Packets": 0.36377031622780687,
+    "Duration": 0.07189946841618063,
+    "Bytes / packet": 0.10652546213276846,
+    "Packets / second": 0.19928746116249815
+  },
+  "seconds": 0.385
+}
