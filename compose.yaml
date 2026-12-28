@@ -1,0 +1,17 @@
+services:
+  console:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["events:/state"]
+    env_file:
+      - path: .env
+        required: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 8
+volumes:
+  events:

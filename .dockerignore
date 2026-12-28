@@ -1,0 +1,7 @@
+.git
+.env*
+*.sqlite*
+**/node_modules
+web/dist
+*.exe
+**/*.exe

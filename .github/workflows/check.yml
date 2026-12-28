@@ -20,10 +20,23 @@ jobs:
           node-version: 22
       - run: pip install -r requirements.txt pytest playwright
       - run: python -m pytest -q && python scripts/demo_advanced.py > metrics.json
-      - run: cd web && npm install --no-audit --no-fund
+      - run: cd web && npm install --no-audit --no-fund && npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: metadata
           path: |
             web/package-lock.json
             metrics.json
+      - run: |
+          docker compose up -d --build --wait
+          playwright install chromium
+          python scripts/browser_check.py
+      - if: failure()
+        run: docker compose logs --tail 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screens
+      - name: Save evidence
+        if: github.ref == 'refs/heads/main'
+        run: echo "Checks complete"
