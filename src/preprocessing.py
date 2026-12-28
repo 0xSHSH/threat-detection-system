@@ -55,7 +55,7 @@ class DataPreprocessor:
             if 'protocol' in df.columns:
                 protocol_dummies = pd.get_dummies(df['protocol'], prefix='protocol')
                 df = pd.concat([df, protocol_dummies], axis=1)
-                df.drop('protocol', axis=1, inplace=True)
+                df['protocol'] = df['protocol'].map({'TCP':6,'UDP':17,'ICMP':1}).fillna(0)
             
             # Handle ports
             if 'src_port' in df.columns:
@@ -68,7 +68,7 @@ class DataPreprocessor:
                 df['length'] = df['length'].fillna(0).astype(float)
             
             # Drop non-numeric columns that we don't need for modeling
-            columns_to_drop = ['timestamp', 'src_ip', 'dst_ip']
+            columns_to_drop = ['timestamp', 'src_ip', 'dst_ip','source_ip','dest_ip']
             df = df.drop([col for col in columns_to_drop if col in df.columns], axis=1)
             
             # Fill any remaining missing values

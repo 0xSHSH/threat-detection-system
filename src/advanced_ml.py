@@ -112,6 +112,8 @@ class HybridThreatDetector:
         # Train Autoencoder
         self.logger.info(f"Training Autoencoder with input_dim={X.shape[1]}...")
         self.autoencoder = self._train_autoencoder(X_scaled)
+        errors = np.mean((X_scaled-self.autoencoder.predict(X_scaled,verbose=0))**2,axis=1)
+        self.error_threshold = errors.mean()+self.reconstruction_error_std_multiplier*errors.std()
         
         # Train DBSCAN
         dbscan_eps = self.config.get('dbscan_eps', 0.3)
@@ -142,14 +144,14 @@ class HybridThreatDetector:
         reconstruction_errors = np.mean(np.square(X_scaled - reconstructed), axis=1)
         
         # Use pre-trained DBSCAN model for predictions
-        dbscan_labels = self.dbscan.fit_predict(X_scaled)
-        
-        # Calculate dynamic threshold for reconstruction errors
-        reconstruction_error_threshold = (
-            np.mean(reconstruction_errors) + 
-            self.reconstruction_error_std_multiplier * np.std(reconstruction_errors)
-        )
-        
+        from sklearn.neighbors import NearestNeighbors
+        dbscan_labels = np.full(len(X_scaled), -1)
+        if len(self.dbscan.components_):
+            dist, idx = NearestNeighbors(n_neighbors=1).fit(self.dbscan.components_).kneighbors(X_scaled)
+            ok = dist[:, 0] <= self.dbscan.eps
+            dbscan_labels[ok] = self.dbscan.labels_[self.dbscan.core_sample_indices_[idx[ok, 0]]]
+        reconstruction_error_threshold = self.error_threshold
+
         # Combine predictions (convert to float64 for consistency)
         is_threat = np.logical_or.reduce([
             rf_probs > 0.5,

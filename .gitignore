@@ -67,3 +67,9 @@ logs/
 # OS specific
 .DS_Store
 Thumbs.db
+
+node_modules/
+*.sqlite*
+.venv/
+reports/
+
