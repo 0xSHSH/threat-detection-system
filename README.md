@@ -83,3 +83,10 @@ python -m src.main
 For a native launch export the environment variables in your shell. Compose reads the local `.env` automatically. Keep one API worker per SQLite database. The [CI workflow](.github/workflows/check.yml) tests the server, builds the TypeScript client, boots Compose and exercises the UI in Chromium. [Mobile screenshot](screens/mobile.png) · [License](LICENSE)
 
 **Preview scope** — local defensive analysis on authorized data. No public deployment, automatic response, hosted reputation feed or real-world detection guarantee. The earlier research notes under docs describe separate experiments. Use this README, the operator guide and the current measured report for the preview.
+
+
+---
+
+If you found this repository useful, you can support [Shanmukh Sharma’s open-source work](https://buymeacoffee.com/shanmukhsharma).
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/shanmukhsharma)
